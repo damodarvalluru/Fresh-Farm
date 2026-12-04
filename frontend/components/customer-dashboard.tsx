@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
+import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Ban, Bell, CircleUserRound, Clock3, Download, FileText,
   History, Leaf, Loader2, LogOut, MapPin, Package, PackageCheck, ReceiptIndianRupee,
@@ -208,7 +209,7 @@ export default function CustomerDashboard() {
 
   const firstName = data?.customer.fullName?.split(' ')[0] || user.displayName?.split(' ')[0] || 'there'
 
-  return <main className="dash-page">
+  return <MotionConfig reducedMotion="user"><main className="dash-page">
     <a className="skip-link" href="#dash-main">Skip to dashboard content</a>
     <FlowerCelebration active={celebrate} onDone={() => setCelebrate(false)} />
     <aside className="dash-sidebar">
@@ -219,6 +220,7 @@ export default function CustomerDashboard() {
       </div>
       <nav className="dash-nav" aria-label="Dashboard sections">
         {TABS.map(item => <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined}>
+          {tab === item.id && <motion.span layoutId="dash-nav-pill" className="dash-nav-pill" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
           {item.icon}<span>{item.label}</span>{item.id === 'cart' && cartCount > 0 && <b className="nav-badge">{cartCount}</b>}
         </button>)}
       </nav>
@@ -257,32 +259,34 @@ export default function CustomerDashboard() {
       </>}
     </section>
 
-    {selectedOrder && <OrderDrawer order={selectedOrder} onClose={() => setSelectedOrder(null)} onCancel={cancelOrder} onReceipt={downloadReceipt} />}
-    {selectedPayment && <PaymentDrawer payment={selectedPayment} onClose={() => setSelectedPayment(null)} onReceipt={downloadReceipt} busy={receiptBusy} />}
+    <AnimatePresence>
+      {selectedOrder && <OrderDrawer key="order-drawer" order={selectedOrder} onClose={() => setSelectedOrder(null)} onCancel={cancelOrder} onReceipt={downloadReceipt} />}
+      {selectedPayment && <PaymentDrawer key="payment-drawer" payment={selectedPayment} onClose={() => setSelectedPayment(null)} onReceipt={downloadReceipt} busy={receiptBusy} />}
 
-    {checkoutOpen && <div className="dash-modal-backdrop" onClick={() => setCheckoutOpen(false)}>
-      <div className="dash-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Checkout">
-        <div className="dash-modal-head"><div><span className="dash-eyebrow">SECURE CHECKOUT</span><h2>Finish your fresh order.</h2></div><button type="button" aria-label="Close checkout" onClick={() => setCheckoutOpen(false)}><X size={19} /></button></div>
-        <CheckoutForm
-          items={cartLines.map(line => ({ productId: line.product.id, name: line.product.name, price: line.product.price, quantity: line.quantity, unit: line.product.unit, lineTotal: line.product.price * line.quantity }))}
-          subtotal={cartTotal}
-          token={token}
-          initialCustomer={{ fullName: data?.customer.fullName || '', email: data?.customer.email || user.email || '', phone: data?.customer.phone || '' }}
-          onBack={() => setCheckoutOpen(false)}
-          onPlaced={async () => {
-            setCheckoutOpen(false)
-            setCart({})
-            setCelebrate(true)
-            const activeToken = await freshToken()
-            await refresh(activeToken)
-            setTab('orders')
-          }}
-        />
-      </div>
-    </div>}
+      {checkoutOpen && <motion.div key="checkout-modal" className="dash-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={() => setCheckoutOpen(false)}>
+        <motion.div className="dash-modal" initial={{ y: 20, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 16, scale: 0.97, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Checkout">
+          <div className="dash-modal-head"><div><span className="dash-eyebrow">SECURE CHECKOUT</span><h2>Finish your fresh order.</h2></div><button type="button" aria-label="Close checkout" onClick={() => setCheckoutOpen(false)}><X size={19} /></button></div>
+          <CheckoutForm
+            items={cartLines.map(line => ({ productId: line.product.id, name: line.product.name, price: line.product.price, quantity: line.quantity, unit: line.product.unit, lineTotal: line.product.price * line.quantity }))}
+            subtotal={cartTotal}
+            token={token}
+            initialCustomer={{ fullName: data?.customer.fullName || '', email: data?.customer.email || user.email || '', phone: data?.customer.phone || '' }}
+            onBack={() => setCheckoutOpen(false)}
+            onPlaced={async () => {
+              setCheckoutOpen(false)
+              setCart({})
+              setCelebrate(true)
+              const activeToken = await freshToken()
+              await refresh(activeToken)
+              setTab('orders')
+            }}
+          />
+        </motion.div>
+      </motion.div>}
+    </AnimatePresence>
 
     {toast && <div className="dash-toast" role="status">{toast}</div>}
-  </main>
+  </main></MotionConfig>
 }
 
 function AuthGate({ title, text }: { title: string; text: string }) {
@@ -458,7 +462,7 @@ function StatusTrack({ status }: { status: string }) {
 
 function OrderDrawer({ order, onClose, onCancel, onReceipt }: { order: CustomerOrder; onClose: () => void; onCancel: (order: CustomerOrder) => void; onReceipt: (payment: CustomerPayment) => void }) {
   const payment = order.payment ? { id: order.payment.id, orderNumber: order.orderNumber, orderStatus: order.status, paymentStatus: order.paymentStatus, provider: order.payment.provider, method: order.payment.provider === 'razorpay' ? 'Razorpay online' : 'Cash on delivery', transactionId: order.payment.transactionId || `FF-PAY-${order.payment.id}`, gatewayOrderId: null, amount: order.total, currency: 'INR', status: order.payment.status, failureReason: null, paidAt: order.payment.confirmedAt, createdAt: order.payment.createdAt } as CustomerPayment : null
-  return <div className="dash-drawer-backdrop" onClick={onClose}><aside className="dash-drawer" onClick={event => event.stopPropagation()} aria-label={`Order ${order.orderNumber}`}>
+  return <motion.div className="dash-drawer-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}><motion.aside className="dash-drawer" initial={{ x: 48, opacity: 0.7 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 48, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }} onClick={event => event.stopPropagation()} aria-label={`Order ${order.orderNumber}`}>
     <div className="dash-drawer-head"><div><span className="dash-eyebrow">ORDER DETAILS</span><h2>{order.orderNumber}</h2><small>{when(order.createdAt)}</small></div><button type="button" aria-label="Close order details" onClick={onClose}><X size={20} /></button></div>
     <div className="dash-drawer-body">
       <div className="dash-drawer-status"><span className={`status-pill ${order.status}`}>{statusLabel(order.status)}</span><span className={`status-pill ${order.paymentStatus}`}>Payment {statusLabel(order.paymentStatus)}</span></div>
@@ -475,7 +479,7 @@ function OrderDrawer({ order, onClose, onCancel, onReceipt }: { order: CustomerO
       {order.canCancel && <button type="button" className="dash-danger" onClick={() => onCancel(order)}><Ban size={14} /> Cancel order</button>}
       <button type="button" className="button button-green" onClick={onClose}>Close</button>
     </div>
-  </aside></div>
+  </motion.aside></motion.div>
 }
 
 function PaymentDrawer({ payment, onClose, onReceipt, busy }: { payment: CustomerPayment; onClose: () => void; onReceipt: (payment: CustomerPayment) => void; busy: boolean }) {
@@ -490,7 +494,7 @@ function PaymentDrawer({ payment, onClose, onReceipt, busy }: { payment: Custome
     ['Paid on', when(payment.paidAt)],
     ['Created', when(payment.createdAt)],
   ]
-  return <div className="dash-drawer-backdrop" onClick={onClose}><aside className="dash-drawer payment" onClick={event => event.stopPropagation()} aria-label={`Payment ${payment.id}`}>
+  return <motion.div className="dash-drawer-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}><motion.aside className="dash-drawer payment" initial={{ x: 48, opacity: 0.7 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 48, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }} onClick={event => event.stopPropagation()} aria-label={`Payment ${payment.id}`}>
     <div className="dash-drawer-head"><div><span className="dash-eyebrow">PAYMENT DETAILS</span><h2>#{payment.id}</h2><small>{payment.orderNumber}</small></div><button type="button" aria-label="Close payment details" onClick={onClose}><X size={20} /></button></div>
     <div className="dash-drawer-body">
       <div className={`dash-payment-hero ${payment.status}`}><ReceiptIndianRupee size={28} /><div><small>{payment.method}</small><b>{money(payment.amount)}</b><span className={`status-pill ${payment.status}`}>{statusLabel(payment.status)}</span></div></div>
@@ -499,5 +503,5 @@ function PaymentDrawer({ payment, onClose, onReceipt, busy }: { payment: Custome
       <p className="dash-receipt-note"><BadgeCheck size={15} /> Receipts are generated from the verified payment record and include the transaction ID, amount, date, method and status.</p>
     </div>
     <div className="dash-drawer-foot"><button type="button" className="dash-ghost" onClick={onClose}>Close</button><button type="button" className="button button-green" disabled={busy || payment.status === 'failed'} onClick={() => onReceipt(payment)}>{busy ? <Loader2 className="spin" size={15} /> : <Download size={15} />} Download PDF receipt</button></div>
-  </aside></div>
+  </motion.aside></motion.div>
 }

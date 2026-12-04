@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion, MotionConfig } from 'motion/react'
 import {
   BarChart3, CalendarCheck, ClipboardList, LayoutDashboard, Leaf, LogOut, ReceiptText, Route, ShieldCheck, Store, UserCircle, Users,
 } from 'lucide-react'
@@ -72,7 +73,7 @@ export default function AdminDashboard({ initialProfile }: { initialProfile: Adm
 
   const initials = (profile.displayName || profile.fullName || 'A').slice(0, 1).toUpperCase()
 
-  return <main className="admin-app">
+  return <MotionConfig reducedMotion="user"><main className="admin-app">
     <a className="skip-link" href="#admin-main">Skip to dashboard content</a>
     <aside className="admin-side">
       <Link href="/" className="admin-brand"><span className="brand-mark"><Leaf size={19} /></span><span>fresh<b>farm</b></span><small>FARMHOUSE</small></Link>
@@ -84,6 +85,7 @@ export default function AdminDashboard({ initialProfile }: { initialProfile: Adm
 
       <nav className="admin-nav" aria-label="Admin sections">
         {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined}>
+          {tab === item.id && <motion.span layoutId="admin-nav-pill" className="admin-nav-pill" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
           {item.icon}<span>{item.label}</span>
         </button>)}
       </nav>
@@ -121,5 +123,5 @@ export default function AdminDashboard({ initialProfile }: { initialProfile: Adm
     </div>
 
     {toast && <div className="admin-toast" role="status">{toast}</div>}
-  </main>
+  </main></MotionConfig>
 }

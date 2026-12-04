@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { motion } from 'motion/react'
 import { CalendarDays, Download, IndianRupee, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import {
   adminCompact, adminFetch, adminMoney, adminWhen, buildQuery, type Analytics,
@@ -72,7 +73,7 @@ export default function AdminOverview({ onNotify, onUnauthorized }: {
   return <div className="admin-stack">
     <section className="admin-toolbar">
       <div className="admin-segmented" role="tablist" aria-label="Reporting period">
-        {RANGES.map(item => <button key={item.id} role="tab" aria-selected={range === item.id} className={range === item.id ? 'active' : ''} onClick={() => setRange(item.id)}>{item.label}</button>)}
+        {RANGES.map(item => <button key={item.id} role="tab" aria-selected={range === item.id} className={range === item.id ? 'active' : ''} onClick={() => setRange(item.id)}>{range === item.id && <motion.span layoutId="admin-range-pill" className="admin-segmented-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}<span>{item.label}</span></button>)}
       </div>
       <form className="admin-date-range" onSubmit={applyDates}>
         <label><span>From</span><input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>

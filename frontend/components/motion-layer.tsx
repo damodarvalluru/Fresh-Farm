@@ -72,7 +72,9 @@ export default function MotionLayer() {
     qsa<HTMLElement>('[data-fx="img"]').forEach(addImageProxy)
 
     tag('.product-card', 'card', true)
-    qsa<HTMLElement>('.product-card').forEach(card => { card.dataset.fxTilt = '' })
+    qsa<HTMLElement>('.product-card, .shop-chooser-card, .promise-cards article').forEach(card => {
+      card.dataset.fxTilt = ''
+    })
     tag('.admin-entry, .bag-button, .newsletter form button', 'glow')
     tag('.main-nav a', 'link')
 
@@ -256,23 +258,28 @@ export default function MotionLayer() {
     updateParallax()
 
     /* ---------- pointer tilt (fine pointers only) ---------- */
-    if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-      qsa<HTMLElement>('[data-fx-tilt]').forEach(el => {
-        const move = (event: PointerEvent) => {
-          const rect = el.getBoundingClientRect()
-          const x = (event.clientX - rect.left) / rect.width
-          const y = (event.clientY - rect.top) / rect.height
-          el.style.setProperty('--ry', ((x - .5) * 12).toFixed(2) + 'deg')
-          el.style.setProperty('--rx', ((.5 - y) * 10).toFixed(2) + 'deg')
-          el.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
-          el.style.setProperty('--my', (y * 100).toFixed(1) + '%')
-        }
-        const leave = () => {
-          ;['--rx', '--ry', '--mx', '--my'].forEach(k => el.style.removeProperty(k))
-        }
-        el.addEventListener('pointermove', move, { signal: sig })
-        el.addEventListener('pointerleave', leave, { signal: sig })
-      })
+    const attachTilt = (el: HTMLElement) => {
+      if (el.dataset.fxTiltBound) return
+      el.dataset.fxTiltBound = '1'
+      const move = (event: PointerEvent) => {
+        const rect = el.getBoundingClientRect()
+        if (!rect.width || !rect.height) return
+        const x = (event.clientX - rect.left) / rect.width
+        const y = (event.clientY - rect.top) / rect.height
+        el.style.setProperty('--ry', ((x - .5) * 9).toFixed(2) + 'deg')
+        el.style.setProperty('--rx', ((.5 - y) * 7).toFixed(2) + 'deg')
+        el.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
+        el.style.setProperty('--my', (y * 100).toFixed(1) + '%')
+      }
+      const leave = () => {
+        ;['--rx', '--ry', '--mx', '--my'].forEach(k => el.style.removeProperty(k))
+      }
+      el.addEventListener('pointermove', move, { signal: sig })
+      el.addEventListener('pointerleave', leave, { signal: sig })
+    }
+    const finePointer = window.matchMedia('(hover:hover) and (pointer:fine)').matches
+    if (finePointer) {
+      qsa<HTMLElement>('[data-fx-tilt]').forEach(attachTilt)
     }
 
     /* ---------- re-tag cards that React replaces when filters/search change ---------- */
@@ -283,10 +290,11 @@ export default function MotionLayer() {
           card.style.setProperty('--i', String(i % 8))
         }
         if (!card.hasAttribute('data-fx-tilt')) card.dataset.fxTilt = ''
+        if (finePointer) attachTilt(card)
         const photo = card.querySelector<HTMLElement>('.product-photo')
         if (photo && !photo.hasAttribute('data-fx')) {
           photo.dataset.fx = 'img'
-          io.observe(addImageProxy(photo))
+          photo.setAttribute('data-in', '')
         }
       })
     }

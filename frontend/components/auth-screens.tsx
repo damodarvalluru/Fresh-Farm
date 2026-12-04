@@ -3,9 +3,21 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { motion, MotionConfig } from 'motion/react'
 import { createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from 'firebase/auth'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Leaf, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { getFirebaseApiUrl, getFirebaseAuth } from '@/lib/firebase-client'
+
+function GoogleMark() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.12A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.61H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.01-3.12Z" />
+      <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4.01 3.12c.95-2.84 3.6-4.95 6.72-4.95Z" />
+    </svg>
+  )
+}
 
 async function createCustomerSession(idToken: string, profile: { fullName?: string; phone?: string } = {}) {
   const response = await fetch(`${getFirebaseApiUrl()}/auth/customer/session`, {
@@ -76,7 +88,7 @@ export function CustomerAuth({ mode }: { mode: 'login' | 'register' }) {
     finally { setBusy(false) }
   }
 
-  return <main className="auth-page"><Link href="/" className="auth-brand"><span className="brand-mark"><Leaf size={20}/></span>fresh<span>farm</span></Link><section className="auth-card"><Link href="/" className="auth-back"><ArrowLeft size={15}/> Back to the shop</Link><div className="eyebrow dark-eyebrow">{register ? 'A FRESH START' : 'WELCOME BACK'}</div><h1>{register ? 'Join the table.' : 'Good to see you.'}</h1><p>{register ? 'Create an account to keep your favourite fresh picks close.' : 'Sign in to check on your orders and saved details.'}</p><button className="google-button" type="button" disabled={busy} onClick={googleSignIn}>Continue with Google</button><div className="auth-divider"><span>or continue with email</span></div><form onSubmit={submitEmail}>{register && <label>Full name<input name="fullName" required autoComplete="name" placeholder="Your name"/></label>}<label>Email address<input name="email" required type="email" autoComplete="email" placeholder="you@example.com"/></label>{register && <label>Phone number<input name="phone" required type="tel" autoComplete="tel" placeholder="+91 98765 43210"/></label>}<label>Password<span className="password-input"><input name="password" required type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} minLength={8} placeholder={register ? 'At least 8 characters' : 'Your password'}/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>{register && <label className="terms-check"><input type="checkbox" required/> <span>I agree to the <a href="#terms">terms and privacy policy</a>.</span></label>}{!register && <div className="auth-options"><label className="remember-check"><input type="checkbox"/> Remember me</label><Link href="/forgot-password">Forgot password?</Link></div>}<button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>{message && <div role="alert" className="auth-message">{message}</div>}</form><div className="auth-switch">{register ? 'Already have an account?' : 'New to Fresh Farm?'} <Link href={register ? '/login' : '/register'}>{register ? 'Sign in' : 'Create an account'}</Link></div><small className="auth-security"><ShieldCheck size={14}/> Your account is protected with Firebase Authentication.</small></section></main>
+  return <main className="auth-page"><Link href="/" className="auth-brand"><span className="brand-mark"><Leaf size={20}/></span>fresh<span>farm</span></Link><section className="auth-card"><Link href="/" className="auth-back"><ArrowLeft size={15}/> Back to the shop</Link><div className="eyebrow dark-eyebrow">{register ? 'A FRESH START' : 'WELCOME BACK'}</div><h1>{register ? 'Join the table.' : 'Good to see you.'}</h1><p>{register ? 'Create an account to keep your favourite fresh picks close.' : 'Sign in to check on your orders and saved details.'}</p><button className="google-button" type="button" disabled={busy} onClick={googleSignIn}><GoogleMark /> Continue with Google</button><div className="auth-divider"><span>or continue with email</span></div><form onSubmit={submitEmail}>{register && <label>Full name<input name="fullName" required autoComplete="name" placeholder="Your name"/></label>}<label>Email address<input name="email" required type="email" autoComplete="email" placeholder="you@example.com"/></label>{register && <label>Phone number<input name="phone" required type="tel" autoComplete="tel" placeholder="+91 98765 43210"/></label>}<label>Password<span className="password-input"><input name="password" required type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} minLength={8} placeholder={register ? 'At least 8 characters' : 'Your password'}/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>{register && <label className="terms-check"><input type="checkbox" required/> <span>I agree to the <a href="#terms">terms and privacy policy</a>.</span></label>}{!register && <div className="auth-options"><label className="remember-check"><input type="checkbox"/> Remember me</label><Link href="/forgot-password">Forgot password?</Link></div>}<button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>{message && <div role="alert" className="auth-message">{message}</div>}</form><div className="auth-switch">{register ? 'Already have an account?' : 'New to Fresh Farm?'} <Link href={register ? '/login' : '/register'}>{register ? 'Sign in' : 'Create an account'}</Link></div><small className="auth-security"><ShieldCheck size={14}/> Your account is protected with Firebase Authentication.</small></section></main>
 }
 
 type AdminSetupStatus = {
@@ -212,7 +224,7 @@ export function AdminLogin() {
         ? 'Enter the temporary password and PIN together. You will replace both with your own credentials in My profile.'
         : 'Sign in to manage orders, delivery, costs and the live farm analytics.'
 
-  return <main className="admin-auth-page">
+  return <MotionConfig reducedMotion="user"><main className="admin-auth-page">
     <Link href="/" className="admin-brand"><span className="brand-mark"><Leaf size={20}/></span>fresh<span>farm</span><small>FARMHOUSE</small></Link>
     <section className="admin-login-card">
       <div className="admin-lock"><ShieldCheck size={23}/></div>
@@ -236,9 +248,9 @@ export function AdminLogin() {
       </div>}
 
       {mode !== 'setup' && mode !== 'reset' && <div className="admin-auth-tabs" role="tablist" aria-label="Sign-in method">
-        {status?.defaultLoginAvailable && <button type="button" role="tab" aria-selected={mode === 'default'} className={mode === 'default' ? 'active' : ''} onClick={() => switchMode('default')}><ShieldCheck size={14}/> First-time</button>}
-        <button type="button" role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'active' : ''} onClick={() => switchMode('password')}><LockKeyhole size={14}/> Password</button>
-        <button type="button" role="tab" aria-selected={mode === 'pin'} className={mode === 'pin' ? 'active' : ''} onClick={() => switchMode('pin')}><KeyRound size={14}/> PIN</button>
+        {status?.defaultLoginAvailable && <button type="button" role="tab" aria-selected={mode === 'default'} className={mode === 'default' ? 'active' : ''} onClick={() => switchMode('default')}>{mode === 'default' && <motion.span layoutId="admin-auth-tab-pill" className="admin-auth-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}<ShieldCheck size={14}/> <span>First-time</span></button>}
+        <button type="button" role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'active' : ''} onClick={() => switchMode('password')}>{mode === 'password' && <motion.span layoutId="admin-auth-tab-pill" className="admin-auth-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}<LockKeyhole size={14}/> <span>Password</span></button>
+        <button type="button" role="tab" aria-selected={mode === 'pin'} className={mode === 'pin' ? 'active' : ''} onClick={() => switchMode('pin')}>{mode === 'pin' && <motion.span layoutId="admin-auth-tab-pill" className="admin-auth-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}<KeyRound size={14}/> <span>PIN</span></button>
       </div>}
 
       <form onSubmit={submit}>
@@ -297,9 +309,9 @@ export function AdminLogin() {
       </div>
 
       <div className="admin-separator"><span>OR</span></div>
-      <button className="google-button" type="button" disabled={busy} onClick={googleAdminLogin}>Continue with Google</button>
+      <button className="google-button" type="button" disabled={busy} onClick={googleAdminLogin}><GoogleMark /> Continue with Google</button>
       <div className="admin-recovery">Staff access is restricted to accounts explicitly authorized by the owner. Sessions expire after eight hours.</div>
     </section>
     <Link href="/" className="admin-back"><ArrowLeft size={14}/> Return to Fresh Farm</Link>
-  </main>
+  </main></MotionConfig>
 }
